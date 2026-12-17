@@ -2,9 +2,51 @@
 
 Studying how small language models can learn from execution-verified repairs and allocate inference computation more effectively.
 
-**Status:** Research planning. No training or evaluation has been run yet; all proposed gains are hypotheses.
+**Status:** Modular experiment implementation. No full-model scientific results are claimed. CPU infrastructure tests and tiny-model ML smoke tests are provided; validate CUDA memory and throughput on your rented GPU before running the study.
 
 **Starting model:** [`Qwen/Qwen3-4B`](https://huggingface.co/Qwen/Qwen3-4B). We will start with this checkpoint, establish the pipeline, and then replicate the main comparison on another model family.
+
+## Running the code
+
+The `vrr` CLI keeps data preparation, training, inference, compute profiling, and analysis independent. It never rents GPUs or starts a paid service.
+
+```bash
+# Inside an already rented Linux/CUDA Vast.ai instance:
+bash scripts/bootstrap_vast.sh
+source .venv/bin/activate
+
+# Infrastructure smoke test: no model download or GPU required.
+bash scripts/smoke_cpu.sh
+
+# Print an experiment matrix; add --execute when the inputs are prepared.
+vrr experiment --mode training-only --conditions B C D E --seeds 42 43
+vrr experiment --mode inference-only --conditions A B C D E --seeds 42 43
+vrr experiment --mode compute-only --conditions A --seeds 42
+vrr experiment --mode analysis-only --conditions A B C D E --seeds 42 43
+```
+
+| Stage | Independent commands | Outputs |
+| --- | --- | --- |
+| Data | `vrr data build`, `download-xlam`, `import-xlam`, `select`, `preferences` | Grouped splits, verified candidate records, selection manifests |
+| Model trace collection | `vrr collect`, `vrr data harvest` | Training-only successes/failures and same-context preference pairs |
+| Post-training | `vrr train --method sft\|dpo\|extra-sft` | Adapters, optimizer checkpoints, measured training metrics |
+| Inference | `vrr infer --policy single\|fixed\|adaptive` | Resumable task traces, grades, tokens, latency |
+| Compute only | `vrr profile --operation inference\|training` | Timing and memory probes; no saved deployable training adapter |
+| CPU analysis | `vrr analyze`, `compare`, `audit`, `failure-profile`, `calibrate` | HTML trace viewer, CSV/JSON metrics, paired intervals, audits, gate |
+| Demonstration | `vrr serve` | Local `/health` and `/repair` API, accessible through an SSH tunnel |
+
+Read **[Vast.ai setup](docs/VAST_AI.md)**, **[the command-by-command experiment protocol](docs/EXPERIMENTS.md)**, and **[data/artifact formats](docs/DATA_FORMAT.md)** before the main experiments. Qwen3-4B is the primary target; other model configs are starting points requiring their own GPU validation. BFCL interchange is restricted to single-turn categories and requires the pinned official evaluator for an official score.
+
+For CPU-only development:
+
+```bash
+python -m pip install -e .
+python -m unittest discover -s tests -v
+bash scripts/smoke_cpu.sh
+# Optional actual HF/PEFT/TRL smoke tests with a locally created tiny model:
+python -m pip install -e '.[ml]'
+VRR_RUN_ML_TESTS=1 python -m unittest discover -s tests -p test_ml.py -v
+```
 
 ## Research question
 
@@ -142,7 +184,7 @@ Analyze how post-training changes the need for inference-time repairs. Validate 
 - A concise research report with limitations and negative results.
 - A small inference API and trace viewer showing repair decisions and cost.
 
-The repository currently contains the plan only. Implementation, training artifacts, and results will be added as the study progresses.
+The repository contains the implementation and protocol. Dataset files, trained adapters, and run outputs are gitignored; record actual study results after completing and auditing the experiments.
 
 ## References
 

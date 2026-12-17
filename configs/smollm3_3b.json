@@ -1,0 +1,14 @@
+{
+  "model": "HuggingFaceTB/SmolLM3-3B",
+  "device": "cuda",
+  "quantization": "4bit",
+  "max_length": 2048,
+  "max_input_tokens": 4096,
+  "max_new_tokens": 384,
+  "thinking": false,
+  "batch_size": 1,
+  "gradient_accumulation": 16,
+  "learning_rate": 0.0002,
+  "epochs": 2,
+  "hourly_price": 0.4
+}
