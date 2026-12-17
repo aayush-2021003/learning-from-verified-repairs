@@ -33,6 +33,8 @@ def generation_flags(parser):
 
 
 def training_flags(parser):
+    parser.add_argument("--warmup-ratio", type=float)
+    parser.add_argument("--lr-scheduler-type", choices=["constant", "cosine", "linear"])
     parser.add_argument("--method", choices=["sft", "dpo", "extra-sft"], default="sft")
     parser.add_argument("--init-adapter")
     for name, kind in [("max-length", int), ("learning-rate", float), ("epochs", float), ("max-steps", int),

@@ -221,6 +221,18 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(args.max_new_tokens, 100)
         self.assertFalse(args.thinking)
 
+    def test_time_matched_continuation_can_disable_warmup(self):
+        from vrr.cli import training_config
+        args = parser().parse_args(["train", "--data", str(self.seeds()), "--output", "unused",
+            "--warmup-ratio", "0", "--lr-scheduler-type", "constant"])
+        cfg = training_config(configure(args))
+        plan = training_plan(args.data, args.output, "sft", cfg)
+        self.assertEqual(plan["model_config"]["warmup_ratio"], 0)
+        self.assertEqual(plan["model_config"]["lr_scheduler_type"], "constant")
+        for ratio in (-.1, 1., float("nan")):
+            with self.assertRaises(ValueError):
+                TrainingConfig(warmup_ratio=ratio).validate()
+
     def test_independent_matrix_flags(self):
         commands = experiment_commands("inference-only", ["A", "C"], [42], ["single"], "data", "runs", "config")
         self.assertTrue(all(c[3] == "infer" for c in commands))

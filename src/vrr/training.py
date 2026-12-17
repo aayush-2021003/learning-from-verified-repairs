@@ -18,6 +18,8 @@ class TrainingConfig:
     attention: str = "sdpa"
     max_length: int = 2048
     learning_rate: float = 2e-4
+    warmup_ratio: float = .03
+    lr_scheduler_type: str = "cosine"
     epochs: float = 2.
     max_steps: int = -1
     batch_size: int = 1
@@ -36,6 +38,10 @@ class TrainingConfig:
     hourly_price: float = .4
 
     def validate(self):
+        if not 0 <= self.warmup_ratio < 1:
+            raise ValueError("warmup_ratio must be in [0, 1)")
+        if self.lr_scheduler_type not in ("constant", "cosine", "linear"):
+            raise ValueError("Unsupported learning-rate scheduler")
         for key in ("max_length", "batch_size", "gradient_accumulation", "lora_rank", "save_steps"):
             if getattr(self, key) <= 0:
                 raise ValueError(f"{key} must be positive")
@@ -200,7 +206,7 @@ def train(data_path, output, method, config, init_adapter=None, resume_from=None
         optim="paged_adamw_8bit" if config.device == "cuda" and config.quantization != "none" else "adamw_torch",
         logging_steps=1, save_strategy="no" if profile else "steps", save_steps=config.save_steps,
         save_total_limit=2, report_to="none", eval_strategy="no", dataloader_num_workers=0,
-        warmup_ratio=.03, lr_scheduler_type="cosine", max_grad_norm=1.,
+        warmup_ratio=config.warmup_ratio, lr_scheduler_type=config.lr_scheduler_type, max_grad_norm=1.,
         include_num_input_tokens_seen=True)
     if method == "dpo":
         training_args = DPOConfig(**common, max_length=config.max_length,
