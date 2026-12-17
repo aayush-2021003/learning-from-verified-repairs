@@ -92,7 +92,8 @@ class HFBackend:
         from transformers import set_seed
         set_seed(seed)
         text = render_prompt(self.tokenizer, messages, self.thinking)
-        inputs = self.tokenizer(text, return_tensors="pt", add_special_tokens=False)
+        inputs = self.tokenizer(text, return_tensors="pt", add_special_tokens=False,
+                                return_token_type_ids=False)
         n = inputs["input_ids"].shape[1]
         if n > self.max_input_tokens:
             raise ValueError(f"Prompt has {n} tokens, over max_input_tokens={self.max_input_tokens}. "

@@ -145,7 +145,16 @@ def train(data_path, output, method, config, init_adapter=None, resume_from=None
             record = {"prompt": prompt, "chosen": chosen, "rejected": rejected}
             cost = len(chosen_ids) + len(rejected_ids)
         else:
-            record = {"prompt": prompt, "completion": chosen}
+            # Already serialized with the native chat template. Do not let a second tokenizer
+            # pass prepend another BOS or append an extra EOS. At a BPE boundary, the first
+            # differing token may span the prompt/answer boundary; supervise that boundary token.
+            prefix = 0
+            for left, right in zip(prompt_ids, chosen_ids):
+                if left != right:
+                    break
+                prefix += 1
+            record = {"input_ids": chosen_ids, "completion_mask":
+                      [0] * prefix + [1] * (len(chosen_ids)-prefix)}
             cost = len(chosen_ids)
         if longest > config.max_length:
             if not config.drop_long:
@@ -202,7 +211,7 @@ def train(data_path, output, method, config, init_adapter=None, resume_from=None
                              processing_class=tokenizer, callbacks=[timing])
     else:
         training_args = SFTConfig(**common, max_length=config.max_length, packing=False,
-                                  completion_only_loss=True, dataset_num_proc=1)
+                                  completion_only_loss=True, dataset_kwargs={"skip_prepare_dataset": True})
         trainer = SFTTrainer(model=model, args=training_args, train_dataset=dataset,
                              processing_class=tokenizer, callbacks=[timing])
     train_start = time.perf_counter()

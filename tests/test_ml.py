@@ -60,6 +60,11 @@ class MLTests(unittest.TestCase):
             self.assertEqual(dpo["reference"], "frozen copy of init_adapter")
             self.assertTrue(math.isfinite(dpo["trainer_metrics"]["train_loss"]))
             self.assertFalse((root / "dpo/adapter/reference").exists())
+            from safetensors.torch import load_file
+            before = load_file(str(Path(adapter) / "adapter_model.safetensors"))
+            after = load_file(str(root / "dpo/adapter/adapter_model.safetensors"))
+            self.assertTrue(any(not torch.equal(before[key], after[key]) for key in before),
+                            "DPO must update the trainable adapter")
             extra = train(source, root / "extra", "extra-sft", cfg, init_adapter=adapter)
             self.assertEqual(extra["steps"], 2)
             backend = HFBackend(str(model_path), adapter=str(root / "dpo/adapter"), device="cpu",
