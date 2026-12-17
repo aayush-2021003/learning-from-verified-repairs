@@ -82,6 +82,8 @@ Repeat with seed 43 or use `vrr experiment --mode training-only --conditions B C
 
 DPO has two adapters over the same base: trainable C and a frozen copy of C as reference. Reference log probabilities are precomputed. Saving the final model excludes the reference adapter. E continues C with supervised learning. Equal steps in D/E are not equal compute; use the reported timings and run a separately named E control with `--max-train-seconds` set from D's measured training time. This ceiling is checked after optimizer steps, so report overshoot. Data loading and reference precomputation overhead also need reporting.
 
+For a time-matched D/E comparison, give E the chosen examples from D's preference file and use the same continuation learning rate. Set `--warmup-ratio 0 --lr-scheduler-type constant` for both runs: otherwise E's large step ceiling can create a long warmup that suppresses its learning during the short time allowance. Give E enough maximum steps to reach the time allowance, and report actual steps and elapsed time rather than assuming exact equality. The default schedule remains cosine with a 3% warmup for ordinary runs.
+
 ## 5. Inference and adaptive repair
 
 ```bash
